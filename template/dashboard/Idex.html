@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}Panel de Inventario | Fashion crush Pop{% endblock %}
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div>
+        <h2 style="color: var(--primary);">Inventario de Cosméticos</h2>
+        <p style="color: #666; font-size: 0.9rem;">Usuario activo: <strong>{{ usuario }}</strong></p>
+    </div>
+    <div>
+        <button class="btn" onclick="alert('Formulario de nuevo producto (sp_registrar_producto)')">+ Nuevo Producto</button>
+        <button class="btn" style="background: #2b8a3e; margin-left: 0.4rem;" onclick="alert('Modal de Kardex (sp_registrar_movimiento)')">⇄ Movimiento Stock</button>
+        <a href="{{ url_for('auth.logout') }}" class="btn" style="background: #6c757d; margin-left: 0.4rem;">Cerrar Sesión</a>
+    </div>
+</div>
+
+<div class="card">
+    <h3>Catálogo Activo</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Producto / Presentación</th>
+                <th>Marca</th>
+                <th>Categoría</th>
+                <th>P. Venta</th>
+                <th>Stock (Mín.)</th>
+                <th>Vencimiento</th>
+                <th>Estado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in productos %}
+            <tr>
+                <td><code>{{ p.sku }}</code></td>
+                <td>
+                    <strong>{{ p.producto_nombre }}</strong><br>
+                    <small style="color: #666;">{{ p.tono_presentacion }}</small>
+                </td>
+                <td>{{ p.marca }}</td>
+                <td>{{ p.categoria_nombre }}</td>
+                <td>${{ "%.2f"|format(p.precio_venta) }}</td>
+                <td><strong>{{ p.stock_actual }}</strong> <small style="color: #777;">({{ p.stock_minimo }})</small></td>
+                <td>{{ p.fecha_vencimiento or 'N/A' }}</td>
+                <td>
+                    {% if p.es_stock_bajo() %}
+                        <span class="badge-low">Stock Bajo</span>
+                    {% else %}
+                        <span class="badge-ok">Óptimo</span>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endblock %}

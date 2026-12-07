@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Panel de Inventario | GlowStock{% endblock %}
+{% block content %}
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+    <div>
+        <h2 style="color: var(--primary);">Inventario de Cosméticos</h2>
+        <p style="color: #666; font-size: 0.9rem;">Usuario activo: <strong>{{ usuario }}</strong></p>
+    </div>
+    <div>
+        <button type="button" class="btn" onclick="togglePanel('panel-crear')">+ Nuevo Producto</button>
+        <button type="button" class="btn" style="background: #2b8a3e; margin-left: 0.4rem;" onclick="togglePanel('panel-movimiento')">⇄ Movimiento Stock</button>
+        <a href="{{ url_for('auth.logout') }}" class="btn" style="background: #6c757d; margin-left: 0.4rem;">Cerrar Sesión</a>
+    </div>
+</div>
+<!-- DESPLEGABLE: CREAR PRODUCTO  -->
+<div id="panel-crear" class="card" style="display: none; margin-bottom: 1.5rem; border-left: 4px solid var(--primary);">
+    <h3 style="margin-bottom: 1rem; color: var(--primary-dark);">Registrar Nuevo Producto Cosmético</h3>
+    <form method="POST" action="{{ url_for('dashboard.crear_producto') }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div class="form-group">
+                <label for="sku">SKU *</label>
+                <input type="text" id="sku" name="sku" placeholder="Ej: COS-LAB-010" required>
+            </div>
+            <div class="form-group">
+                <label for="producto_nombre">Nombre del Producto *</label>
+                <input type="text" id="producto_nombre" name="producto_nombre" placeholder="Ej: Brillo Labial Gloss" required>
+            </div>
+            <div class="form-group">
+                <label for="marca">Marca *</label>
+                <input type="text" id="marca" name="marca" placeholder="Ej: NYX" required>
+            </div>
+            <div class="form-group">
+                <label for="tono_presentacion">Tono / Presentación</label>
+                <input type="text" id="tono_presentacion" name="tono_presentacion" placeholder="Ej: Tono 04 Coral (10 ml)">
+            </div>
+            <div class="form-group">
+                <label for="categoria_id">Categoría *</label>
+                <select id="categoria_id" name="categoria_id" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px;">
+                    {% for cat in categorias %}
+                        <option value="{{ cat.categoria_id }}">{{ cat.categoria_nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="proveedor_id">Proveedor</label>
+                <select id="proveedor_id" name="proveedor_id" style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px;">
+                    <option value="">-- Sin proveedor --</option>
+                    {% for prov in proveedores %}
+                        <option value="{{ prov.proveedor_id }}">{{ prov.proveedor_nombre }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="precio_compra">Precio Compra *</label>
+                <input type="number" step="0.01" min="0" id="precio_compra" name="precio_compra" required>
+            </div>
+            <div class="form-group">
+                <label for="precio_venta">Precio Venta *</label>
+                <input type="number" step="0.01" min="0" id="precio_venta" name="precio_venta" required>
+            </div>
+            <div class="form-group">
+                <label for="stock_inicial">Stock Inicial *</label>
+                <input type="number" min="0" id="stock_inicial" name="stock_inicial" value="0" required>
+            </div>
+            <div class="form-group">
+                <label for="stock_minimo">Stock Mínimo *</label>
+                <input type="number" min="0" id="stock_minimo" name="stock_minimo" value="5" required>
+            </div>
+            <div class="form-group">
+                <label for="fecha_vencimiento">Fecha Vencimiento</label>
+                <input type="date" id="fecha_vencimiento" name="fecha_vencimiento">
+            </div>
+        </div>
+        <div class="form-group">
+            <label for="producto_descripcion">Descripción</label>
+            <input type="text" id="producto_descripcion" name="producto_descripcion" placeholder="Descripción opcional">
+        </div>
+        <button type="submit" class="btn">Guardar en Base de Datos</button>
+        <button type="button" class="btn" style="background: #6c757d;" onclick="togglePanel('panel-crear')">Cancelar</button>
+    </form>
+</div>
+<!-- FORMULARIO DESPLEGABLE: MOVIMIENTO DE STOCK -->
+<div id="panel-movimiento" class="card" style="display: none; margin-bottom: 1.5rem; border-left: 4px solid #2b8a3e;">
+    <h3 style="margin-bottom: 1rem; color: #2b8a3e;">Registrar Movimiento de Inventario</h3>
+    <form method="POST" action="{{ url_for('dashboard.registrar_movimiento') }}">
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem;">
+            <div class="form-group">
+                <label for="producto_id">Producto *</label>
+                <select id="producto_id" name="producto_id" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px;">
+                    {% for p in productos %}
+                        <option value="{{ p.producto_id }}">{{ p.sku }} - {{ p.producto_nombre }} (Stock: {{ p.stock_actual }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="tipo_movimiento">Tipo de Movimiento *</label>
+                <select id="tipo_movimiento" name="tipo_movimiento" required style="width: 100%; padding: 0.6rem; border: 1px solid var(--border); border-radius: 6px;">
+                    <option value="ENTRADA">ENTRADA (Compra / Reposición)</option>
+                    <option value="SALIDA">SALIDA (Venta / Merma)</option>
+                    <option value="AJUSTE">AJUSTE (Conteo físico exacto)</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="cantidad">Cantidad *</label>
+                <input type="number" min="1" id="cantidad" name="cantidad" required>
+            </div>
+            <div class="form-group">
+                <label for="motivo">Motivo</label>
+                <input type="text" id="motivo" name="motivo" placeholder="Ej: Venta mostrador #12">
+            </div>
+        </div>
+        <button type="submit" class="btn" style="background: #2b8a3e;">Aplicar Movimiento</button>
+        <button type="button" class="btn" style="background: #6c757d;" onclick="togglePanel('panel-movimiento')">Cancelar</button>
+    </form>
+</div>
+
+<!-- TABLA DE PRODUCTOS ACTIVOS -->
+<div class="card">
+    <h3>Catálogo Activo</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>SKU</th>
+                <th>Producto / Presentación</th>
+                <th>Marca</th>
+                <th>Categoría</th>
+                <th>P. Venta</th>
+                <th>Stock (Mín.)</th>
+                <th>Vencimiento</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in productos %}
+            <tr>
+                <td><code>{{ p.sku }}</code></td>
+                <td>
+                    <strong>{{ p.producto_nombre }}</strong><br>
+                    <small style="color: #666;">{{ p.tono_presentacion }}</small>
+                </td>
+                <td>{{ p.marca }}</td>
+                <td>{{ p.categoria_nombre }}</td>
+                <td>${{ "%.2f"|format(p.precio_venta) }}</td>
+                <td><strong>{{ p.stock_actual }}</strong> <small style="color: #777;">({{ p.stock_minimo }})</small></td>
+                <td>{{ p.fecha_vencimiento or 'N/A' }}</td>
+                <td>
+                    {% if p.es_stock_bajo() %}
+                        <span class="badge-low">Stock Bajo</span>
+                    {% else %}
+                        <span class="badge-ok">Óptimo</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form method="POST"
+                          action="{{ url_for('dashboard.borrar_producto', producto_id=p.producto_id) }}"
+                          onsubmit="return confirm('¿Seguro que deseas eliminar {{ p.producto_nombre }}?');">
+                        <button type="submit" class="btn" style="background: #c92a2a; padding: 0.35rem 0.7rem; font-size: 0.85rem;">
+                            Borrar
+                        </button>
+                    </form>
+                </td>
+            </tr>
+            {% else %}
+            <tr>
+                <td colspan="9" style="text-align: center; color: #777;">No hay productos registrados en el catálogo activo.</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+<script>
+function togglePanel(idPanel) {
+    const panel = document.getElementById(idPanel);
+    panel.style.display = (panel.style.display === 'none' || panel.style.display === '') ? 'block' : 'none';
+}
+</script>
+{% endblock %}
